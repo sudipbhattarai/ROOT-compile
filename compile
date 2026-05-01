@@ -1,0 +1,54 @@
+#!/bin/zsh
+
+if [ -z "$1" ]; then
+    echo "Error: Please provide the ROOT version as an argument. E.g., ./compile 6.36.04"
+    exit 1
+fi
+VER="$1"
+TARFILE="root_v${VER}.source.tar.gz"
+URL="https://root.cern/download/${TARFILE}"
+BUILDDIR="${VER}/build"
+INSTALLDIR="${VER}/install"
+
+# Check if the .tar.gz file exists
+mkdir -p ${VER}
+
+if [ ! -f "${VER}/${TARFILE}" ]; then
+    echo "File ${TARFILE} not found. Downloading from ${URL}..."
+    wget --no-check-certificate ${URL} -O ${VER}/${TARFILE}
+    if [ $? -ne 0 ]; then
+        echo "Error: Failed to download ${TARFILE}. Exiting."
+        exit 1
+    fi
+    echo "Downloaded ${TARFILE} successfully."
+else
+    echo "File ${TARFILE} already exists. Skipping download."
+fi
+
+if [ -f "${VER}/${TARFILE}" ]; then
+    echo "Extracting ${VER}/${TARFILE}..."
+    tar -xzf ${VER}/${TARFILE} -C ${VER}
+    if [ $? -ne 0 ]; then
+        echo "Error: Failed to extract ${TARFILE}. Exiting."
+        exit 1
+    fi
+    echo "Extraction completed."
+fi
+
+rm -rf ${BUILDDIR}
+rm -rf ${INSTALLDIR}
+mkdir -p ${BUILDDIR}
+mkdir -p ${INSTALLDIR}
+cd ${BUILDDIR}
+pwd
+
+echo "Runnning cmake ..."
+echo ""
+cmake -DCMAKE_INSTALL_PREFIX="~/softwares/ROOT/${INSTALLDIR}" -DCMAKE_CXX_STANDARD=17 -DCMAKE_BUILD_TYPE=RelWithDebInfo ~/softwares/ROOT/${VER}/root-${VER}/
+
+echo "Runnning make ..."
+echo ""
+make -j 8
+
+echo "Installing ..."
+make install
